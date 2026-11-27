@@ -1,0 +1,322 @@
+{
+  "name": "memory-records",
+  "version": "0.1.0",
+  "sourceRevision": "219d7dc979278f850fe0efd83c5e11eee26c3217",
+  "title": "Memory records",
+  "description": "Collections of documents in the server process, written through to one ndjson file, with the MongoDB query subset of com.clodhub/records: for a shop on its own machine, local development and tests.",
+  "facilities": [
+    {
+      "id": "records",
+      "description": "Document collections with filters, updates, sorting, unique and expiring indexes, export and import, kept in memory and in a data file"
+    }
+  ],
+  "provides": [
+    {
+      "id": "records",
+      "type": "com.clodhub/records",
+      "version": "1.0.0",
+      "path": "interfaces/records.json"
+    }
+  ],
+  "requires": [],
+  "collect": [
+    {
+      "id": "database",
+      "type": "string",
+      "grammar": "slug",
+      "required": false,
+      "secret": false,
+      "default": "shop"
+    },
+    {
+      "id": "uri",
+      "type": "string",
+      "grammar": "identifier",
+      "required": false,
+      "secret": true
+    },
+    {
+      "id": "persist",
+      "type": "boolean",
+      "grammar": "boolean",
+      "required": false,
+      "secret": false,
+      "default": true
+    }
+  ],
+  "dependencies": [],
+  "tools": {
+    "node": "26.5"
+  },
+  "suites": [
+    {
+      "id": "web",
+      "argv": [
+        "node",
+        "--test",
+        "tests/web.test.ts"
+      ]
+    }
+  ],
+  "templates": [
+    "implementation/server/settings.ts"
+  ],
+  "text": {
+    "purpose": "The web shop keeps its bookings, gift cards, promotions, member prices and settings as documents. This component holds them in the server process and writes every change through to `data/<database>.ndjson`, so a shop on its own machine needs no database service. It implements `com.clodhub/records`, the same interface as mongodb-records: the same filters (equality on dotted paths, `$eq $ne $gt $gte $lt $lte $in $nin $exists`, `$or`, `$and`), updates (`$set $unset $inc`, upsert), sorting, projection, unique, sparse and expiring indexes, and `findOneAndUpdate` claims. Its export is the records class's ndjson format, so a shop that grows imports it into MongoDB without change.",
+    "userInputs": "`database` names the data file (`shop` gives `data/shop.ndjson`). `persist` false keeps documents in memory only (lost on restart; for tests and demonstrations). `uri` is part of the records class and is not used here.",
+    "integration": "The application opens the store once per process with `openRecords()` and passes it to every component that requires `com.clodhub/records` (`records.collection(name)`). All callers in one process share one store per database; the last `close()` writes it out and releases it. Only one process may use a data file: run one `next start` (or one Node server) per shop. Server only: the browser never sees records.",
+    "infrastructure": "No service or account. Disk: the data file and its temporary copy during each write. Memory: every document is held in the process. Suits a shop on one machine with up to a few thousand bookings a year; serverless hosts (Netlify, Vercel) keep no process or disk between requests, so use mongodb-records there.",
+    "verification": "`tests/web.test.ts` checks the settings template and its defaults, the store shared by openers until the last close, the write-through file read back by a new opener with its dates and unique index, the source's queries (gift card hold count, cancellation claim, scheduled promotion activation), the engine's checks of whole filters and projections before any document is read, `{ _id: 1 }` projections, the refused field name `__proto__`, equality, upserts, sparse indexes and text order as MongoDB applies them, and the example. The records class's own suite (`classes/records-class/check.mjs`) checks every shared behaviour: copies, ids, filters, sort, projection, updates, upserts, the one-winner claim, unique, sparse and expiring indexes, export and import, and closed handles.",
+    "scenarios": "A therapist runs the shop on a small home server: bookings and gift cards live in `data/shop.ndjson`, backed up with the rest of the machine. A developer runs the shop locally with no database installed. When the shop moves to a hosting provider, `exportAll` gives the file that mongodb-records imports.",
+    "updates": "Patch updates replace the files only; the data file format is the records class's ndjson export, which every version reads. Removing the component leaves the data file in `data/`; import it into another records store before removal."
+  },
+  "agentInstructions": "Select this component for the records slot when the shop runs on the owner's own machine and the owner has no database; the recipe's records job chooses it for own hardware unless the database question asks for MongoDB. Leave `database` at the recipe's value and `persist` true. Connect the provided `records` to every component that requires it. Never select it for Netlify or Vercel: their functions share no memory or disk.",
+  "developerInstructions": "Nothing to supply. Back up `data/<database>.ndjson` with the machine. Run one server process per data file. To move to MongoDB: `await records.exportAll()` to a file, then `importAll` it into a store opened by mongodb-records.",
+  "suitability": {
+    "format": 1,
+    "jobs": [
+      "data-store"
+    ],
+    "profiles": [
+      {
+        "id": "own-hardware",
+        "load": {
+          "concurrentPeople": 50,
+          "requestsPerDay": 20000,
+          "storedMegabytes": 100
+        },
+        "cost": "none",
+        "regions": [
+          "any"
+        ],
+        "compliance": [],
+        "notes": "Measured limits are not published by any provider; these are the component's own: every document is in memory and every change rewrites the whole data file, which stays quick to about 100 MB. One process only."
+      }
+    ],
+    "notes": "No provider: documents live in the shop's own server process and disk."
+  },
+  "migration": {
+    "format": 1,
+    "stores": [
+      {
+        "id": "records",
+        "schema": {
+          "name": "com.clodhub/records-line",
+          "version": "1.0.0",
+          "file": "interfaces/records-line.schema.json"
+        }
+      }
+    ],
+    "export": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "exportAll",
+        "description": "Records.exportAll: one line per index and per document, collections in name order, dates as {\"$date\": ISO text}: the records line schema, which every records store reads. The data file holds the same text."
+      }
+    ],
+    "import": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "importAll"
+      }
+    ],
+    "steps": [],
+    "verification": {
+      "counts": true,
+      "checksums": "none: compare the exports of the two stores as data, document by document by collection and _id, and index by index by key. They hold the same documents and indexes, but not the same text: the order of a collection's documents and indexes, and of the fields an update added, can differ between stores",
+      "sampleReadBack": 20,
+      "endToEnd": "tests/web.test.ts"
+    },
+    "limits": {
+      "maxMegabytes": 100,
+      "requiresStop": true,
+      "cannotPreserve": [
+        "documents that expire between the export and the import"
+      ]
+    },
+    "retention": {
+      "afterRemovalDays": 0
+    }
+  },
+  "infrastructure": {
+    "accounts": [],
+    "deployedReason": "No deployed service: documents live in the application's own server process and data file."
+  },
+  "modules": {
+    "server": "server/index.ts"
+  },
+  "toolchains": {
+    "server": [
+      {
+        "name": "node",
+        "versionRange": ">=26.5.0 <27.0.0",
+        "probe": [
+          "node",
+          "--version"
+        ],
+        "install": {
+          "macos": [
+            "brew",
+            "install",
+            "node"
+          ],
+          "windows": [
+            "winget",
+            "install",
+            "--exact",
+            "--id",
+            "OpenJS.NodeJS"
+          ],
+          "linux": null
+        },
+        "manual": "Without the package manager, install Node 26 from nodejs.org (the installer, or the zip or tar archive with its folder put first on PATH); on Linux also from the NodeSource repository."
+      }
+    ]
+  },
+  "upstream": [],
+  "compatibility": {
+    "runtimes": {
+      "node": ">=26.5.0 <27.0.0"
+    },
+    "frameworks": {},
+    "dependencies": [],
+    "styles": {
+      "scope": "none",
+      "namespaces": [],
+      "conflicts": []
+    }
+  },
+  "maintenance": {
+    "owners": [
+      "Level N Ltd"
+    ],
+    "contact": "https://github.com/clodhub/memory-records/issues",
+    "repository": "https://github.com/clodhub/memory-records",
+    "updates": {
+      "source": "https://github.com/clodhub/memory-records/releases",
+      "strategy": "manual"
+    }
+  },
+  "classes": [
+    {
+      "reference": {
+        "name": "pkg:clod/com.clodhub/records-class",
+        "version": "1.0.0",
+        "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+      },
+      "descriptor": {
+        "format": 3,
+        "name": "pkg:clod/com.clodhub/records-class",
+        "version": "1.0.0",
+        "title": "Records",
+        "summary": "Collections of documents with the MongoDB query subset the web shop uses, export and import",
+        "category": "data-and-storage/documents",
+        "presentation": "none",
+        "provides": [
+          {
+            "type": "com.clodhub/records",
+            "version": "1.0.0",
+            "path": "classes/records-class/records.json",
+            "modules": {
+              "server": [
+                "server/index.ts"
+              ]
+            }
+          }
+        ],
+        "requires": [],
+        "settings": {
+          "type": "object",
+          "properties": {
+            "database": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "uri": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "inventory": [
+          {
+            "path": "classes/records-class/check.mjs",
+            "digest": "ac50f2e0aef05c092caa061212c4ed0fc27fec58f2b66b067770e12928ffed4b"
+          },
+          {
+            "path": "classes/records-class/driver.mjs",
+            "digest": "4ff462fa980e487dad36db47325b98901d39bbe2326e62b16deced710ddba912"
+          },
+          {
+            "path": "classes/records-class/records-line.schema.json",
+            "digest": "70370aa9e63df0cf17cc83e08d0fdfb9af5773d7b86034e93c8f9d358dcca017"
+          },
+          {
+            "path": "classes/records-class/records.json",
+            "digest": "8025f4effb36d7ae07ee0343f517cdbf5ecdf5b11fb86f6684f509037049a9ed"
+          },
+          {
+            "path": "classes/records-class/records.ts",
+            "digest": "f4989bd36054bae7fd4fe56744d16050d9bb464d5f79081fbd372635975c91c3"
+          },
+          {
+            "path": "classes/records-class/runtime.mjs",
+            "digest": "1d85f0dae92d5c6c859cd48a4211a933718ae3e168554a2b00806183c4b661f0"
+          }
+        ],
+        "verification": [
+          {
+            "id": "shared",
+            "root": "package",
+            "argv": [
+              "node",
+              "classes/records-class/check.mjs"
+            ],
+            "cwd": ".",
+            "prepare": [],
+            "tools": {
+              "node": "26.5"
+            },
+            "fixtures": [
+              "classes/records-class/check.mjs",
+              "classes/records-class/driver.mjs",
+              "classes/records-class/records.ts"
+            ],
+            "locks": [],
+            "network": false,
+            "timeoutSeconds": 60,
+            "expectedExit": 0,
+            "scope": "required-local",
+            "requirements": []
+          }
+        ]
+      }
+    }
+  ],
+  "implements": [
+    {
+      "name": "pkg:clod/com.clodhub/records-class",
+      "version": "1.0.0",
+      "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+    }
+  ],
+  "release": {
+    "channel": "features",
+    "fixes": []
+  },
+  "images": [],
+  "vulnerabilityWaivers": [],
+  "supportedPlatforms": [
+    "server"
+  ],
+  "licence": "Apache-2.0",
+  "licenceFile": "LICENCE",
+  "noticeFile": "NOTICE",
+  "platforms": [
+    "server"
+  ]
+}

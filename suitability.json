@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "jobs": [
+    "data-store"
+  ],
+  "profiles": [
+    {
+      "id": "own-hardware",
+      "load": {
+        "concurrentPeople": 50,
+        "requestsPerDay": 20000,
+        "storedMegabytes": 100
+      },
+      "cost": "none",
+      "regions": [
+        "any"
+      ],
+      "compliance": [],
+      "notes": "Measured limits are not published by any provider; these are the component's own: every document is in memory and every change rewrites the whole data file, which stays quick to about 100 MB. One process only."
+    }
+  ],
+  "notes": "No provider: documents live in the shop's own server process and disk."
+}
