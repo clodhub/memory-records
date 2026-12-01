@@ -44,7 +44,7 @@ No service or account. Disk: the data file and its temporary copy during each wr
 - `node --test tests/web.test.ts` (web, required-local; tools: node 26.5)
 
 ## Scenarios and presentation
-A therapist runs the shop on a small home server: bookings and gift cards live in `data/shop.ndjson`, backed up with the rest of the machine. A developer runs the shop locally with no database installed. When the shop moves to a hosting provider, `exportAll` gives the file that mongodb-records imports.
+An owner runs the shop on a small home server: bookings and gift cards live in `data/shop.ndjson`, backed up with the rest of the machine. A developer runs the shop locally with no database installed. When the shop moves to a hosting provider, `exportAll` gives the file that mongodb-records imports.
 
 ## Updates and removal
 Patch updates replace the files only; the data file format is the records class's ndjson export, which every version reads. Removing the component leaves the data file in `data/`; import it into another records store before removal.

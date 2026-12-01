@@ -1,6 +1,6 @@
 {
   "name": "memory-records",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sourceRevision": "219d7dc979278f850fe0efd83c5e11eee26c3217",
   "title": "Memory records",
   "description": "Collections of documents in the server process, written through to one ndjson file, with the MongoDB query subset of com.clodhub/records: for a shop on its own machine, local development and tests.",
@@ -67,7 +67,7 @@
     "integration": "The application opens the store once per process with `openRecords()` and passes it to every component that requires `com.clodhub/records` (`records.collection(name)`). All callers in one process share one store per database; the last `close()` writes it out and releases it. Only one process may use a data file: run one `next start` (or one Node server) per shop. Server only: the browser never sees records.",
     "infrastructure": "No service or account. Disk: the data file and its temporary copy during each write. Memory: every document is held in the process. Suits a shop on one machine with up to a few thousand bookings a year; serverless hosts (Netlify, Vercel) keep no process or disk between requests, so use mongodb-records there.",
     "verification": "`tests/web.test.ts` checks the settings template and its defaults, the store shared by openers until the last close, the write-through file read back by a new opener with its dates and unique index, the source's queries (gift card hold count, cancellation claim, scheduled promotion activation), the engine's checks of whole filters and projections before any document is read, `{ _id: 1 }` projections, the refused field name `__proto__`, equality, upserts, sparse indexes and text order as MongoDB applies them, and the example. The records class's own suite (`classes/records-class/check.mjs`) checks every shared behaviour: copies, ids, filters, sort, projection, updates, upserts, the one-winner claim, unique, sparse and expiring indexes, export and import, and closed handles.",
-    "scenarios": "A therapist runs the shop on a small home server: bookings and gift cards live in `data/shop.ndjson`, backed up with the rest of the machine. A developer runs the shop locally with no database installed. When the shop moves to a hosting provider, `exportAll` gives the file that mongodb-records imports.",
+    "scenarios": "An owner runs the shop on a small home server: bookings and gift cards live in `data/shop.ndjson`, backed up with the rest of the machine. A developer runs the shop locally with no database installed. When the shop moves to a hosting provider, `exportAll` gives the file that mongodb-records imports.",
     "updates": "Patch updates replace the files only; the data file format is the records class's ndjson export, which every version reads. Removing the component leaves the data file in `data/`; import it into another records store before removal."
   },
   "agentInstructions": "Select this component for the records slot when the shop runs on the owner's own machine and the owner has no database; the recipe's records job chooses it for own hardware unless the database question asks for MongoDB. Leave `database` at the recipe's value and `persist` true. Connect the provided `records` to every component that requires it. Never select it for Netlify or Vercel: their functions share no memory or disk.",
@@ -203,13 +203,13 @@
     {
       "reference": {
         "name": "pkg:clod/com.clodhub/records-class",
-        "version": "1.0.0",
-        "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+        "version": "1.1.0",
+        "digest": "5fb144f48258b309c88ed423c3fb647e0ac89c3f4907b8e0249e49d407f1b5e6"
       },
       "descriptor": {
         "format": 3,
         "name": "pkg:clod/com.clodhub/records-class",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "title": "Records",
         "summary": "Collections of documents with the MongoDB query subset the web shop uses, export and import",
         "category": "data-and-storage/documents",
@@ -245,7 +245,7 @@
         "inventory": [
           {
             "path": "classes/records-class/check.mjs",
-            "digest": "ac50f2e0aef05c092caa061212c4ed0fc27fec58f2b66b067770e12928ffed4b"
+            "digest": "51d7e24e6e6fd382ebce7412b77c67b5cb2c7399f2b80fd40357a49184911f04"
           },
           {
             "path": "classes/records-class/driver.mjs",
@@ -300,8 +300,8 @@
   "implements": [
     {
       "name": "pkg:clod/com.clodhub/records-class",
-      "version": "1.0.0",
-      "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+      "version": "1.1.0",
+      "digest": "5fb144f48258b309c88ed423c3fb647e0ac89c3f4907b8e0249e49d407f1b5e6"
     }
   ],
   "release": {

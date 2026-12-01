@@ -41,16 +41,16 @@ test("every opener in a process shares one store per database until the last one
 test("documents are written through to the data file and read back by the next process", async () => {
   const directory = mkdtempSync(join(tmpdir(), "memory-records-"));
   try {
-    const records = await openRecords({ directory, settings: { database: "studio" } });
+    const records = await openRecords({ directory, settings: { database: "example-shop" } });
     await records.collection("bookings").createIndexes([{ key: { code: 1 }, unique: true }]);
     await records.collection("bookings").insertOne({ _id: "b1", code: "X1", at: new Date("2026-05-01T10:00:00Z") });
     await new Promise((resolve) => setImmediate(resolve));
-    const file = join(directory, "studio.ndjson");
+    const file = join(directory, "example-shop.ndjson");
     assert.ok(existsSync(file));
     const lines = parseLines(readFileSync(file, "utf8"));
     assert.equal(lines.length, 2);
     await records.close();
-    const reopened = await openRecords({ directory, settings: { database: "studio" } });
+    const reopened = await openRecords({ directory, settings: { database: "example-shop" } });
     const booking = await reopened.collection("bookings").findOne({ code: "X1" });
     assert.ok(booking?.at instanceof Date);
     await assert.rejects(reopened.collection("bookings").insertOne({ code: "X1" }), (error: unknown) => isDuplicateKey(error));
@@ -110,9 +110,9 @@ test("a filter or projection outside the subset is refused before any document i
   await assert.rejects(empty.deleteMany({ name: /x/ }), refused("invalid-filter"));
   await assert.rejects(empty.find({}, { projection: { name: 2 } }), refused("invalid-filter"));
   const items = records.collection("items");
-  await items.insertOne({ _id: "a", name: "Relaxing Massage", price: 6000 });
+  await items.insertOne({ _id: "a", name: "Example service 1", price: 6000 });
   // Before, the first $or part matching (or the first field not matching) left the rest unread.
-  await assert.rejects(items.find({ name: "Relaxing Massage", $or: [{ price: 6000 }, { price: { $where: "x" } }] }), refused("invalid-filter"));
+  await assert.rejects(items.find({ name: "Example service 1", $or: [{ price: 6000 }, { price: { $where: "x" } }] }), refused("invalid-filter"));
   await assert.rejects(items.find({ name: "none", price: { $regex: "x" } }), refused("invalid-filter"));
   assert.throws(() => matches({ _id: "a" }, { $or: [{ _id: "a" }, { x: { $regex: "y" } }] }), refused("invalid-filter"));
   await records.close();
@@ -121,9 +121,9 @@ test("a filter or projection outside the subset is refused before any document i
 test("a projection of _id alone gives _id only, and a field named __proto__ is refused", async () => {
   const records = await openRecords({ directory: null, settings: { database: "projections" } });
   const items = records.collection("items");
-  await items.insertOne({ _id: "a", name: "Deep Facial", price: 8000 });
+  await items.insertOne({ _id: "a", name: "Example service 2", price: 8000 });
   assert.deepEqual(await items.findOne({ _id: "a" }, { projection: { _id: 1 } }), { _id: "a" });
-  assert.deepEqual(await items.findOne({ _id: "a" }, { projection: { _id: 1, price: 0 } }), { _id: "a", name: "Deep Facial" });
+  assert.deepEqual(await items.findOne({ _id: "a" }, { projection: { _id: 1, price: 0 } }), { _id: "a", name: "Example service 2" });
   await assert.rejects(items.insertOne(JSON.parse('{"_id":"b","__proto__":{"admin":true}}')), refused("invalid-document"));
   await assert.rejects(items.updateOne({ _id: "a" }, JSON.parse('{"$set":{"__proto__":{"admin":true}}}')), refused("invalid-update"));
   await assert.rejects(items.find({ "__proto__.admin": true }), refused("invalid-filter"));
